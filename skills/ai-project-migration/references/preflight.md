@@ -32,9 +32,18 @@ preflight.py --resume --target NEW --git-root NEW
 | `assessment` | 结果与下一步 |
 |---|---|
 | `none` | 没有外部组。其他适用检查通过后，可以建立迁移记录。 |
-| `authorization_required` | 待授权，退出码为 1。若其他适用检查通过，先说明该来源的组数、路径数和复制独立副本的影响，取得用户明确授权后，单目录用 `run_record.py start --materialize-dependency-hardlinks` 记录，批次只在获准来源的 `selection` 中设 `materialize_dependency_hardlinks: true`，再建立记录。软件检查结果仍保留为待授权，无需重跑预检或修改它的输出。 |
+| `authorization_required` | 待授权，退出码为 1。若其他适用检查通过，先报告该来源的组数、路径数，按下文请用户选范围。只迁项目且获明确授权时，单目录用 `run_record.py start --materialize-dependency-hardlinks` 记录，批次只在获准来源的 `selection` 中设 `materialize_dependency_hardlinks: true`，再建立记录。软件检查结果仍保留为待授权，无需重跑预检或修改它的输出。 |
 | `outside_scope` | 存在超出授权范围的组。报告对应来源和示例，暂停迁移。 |
 | `incomplete` | 路径未核实、无法读取元数据或扫描期间发现变化。按报告核对原因，复查该来源后再决定。 |
+
+### 跨卷时让用户选择迁移范围
+
+| 范围 | 目标卷能保留的关系 | 需要确认 |
+|---|---|---|
+| 只迁项目 | 项目内同一组的成员在目标卷仍可互为硬链接。目标文件数据独立于留在源卷的依赖仓，后续修改不会通过硬链接同步。 | 确认哪些项目可以建立独立依赖副本，适用范围仍限于上表的 `authorization_required`。 |
+| 把相关树外依赖副本也纳入目标卷 | 经核实的项目内成员和纳入范围的依赖文件都落在同一目标卷，才可在该卷重建并核验这些成员之间的硬链接。留在源卷的原件仍是独立实体。 | 先列出拟纳入的外部文件、目标位置和仍引用源文件的项目。跨独立来源的硬链接需另行确认重建与校验方案，现有批次和 `materialize_dependency_hardlinks` 只复制各来源树内的硬链接分组。 |
+
+范围和授权未明确前停在只读预检。项目内目录联接仍按原流程单独核对。
 
 正式复制和验收仍核对当时的现场和已有授权。接续按原流程检查，不增加这次新迁移预检。
 
