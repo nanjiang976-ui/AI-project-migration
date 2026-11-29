@@ -73,7 +73,8 @@ def git(root, *args, overrides=(), soft=False, program=None, timeout=None):
     env.update(GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1")
     cmd = [str(program if program is not None else git_program()),
            "--no-optional-locks", "-c", "core.fsmonitor=false",
-           "-c", "core.quotepath=false", "-C", str(root), *overrides, *args]
+           "-c", "core.quotepath=false", "-C", str(root), *overrides,
+           "-c", "diff.autoRefreshIndex=false", *args]
     result = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, env=env, timeout=timeout)
     if soft and result.returncode == 1:
         return b""

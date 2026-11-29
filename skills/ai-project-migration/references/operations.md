@@ -40,6 +40,17 @@ git_check.py verify NEW --baseline RUN/git-before.json --out RUN/git-after-switc
 
 核实各指针属于原仓或已绑定的目标。工作树状态清单与文件逐字节哈希分别报告；外部工作树保留自己的独立物理副本。出现偏差先查明用户的新修改和迁移影响；不要 prune、remove、reset、强制检出或用源索引覆盖目标的新工作。
 
+### 切换前的只读 Git 取证
+
+需要补存暂存与未暂存补丁时，将 `ROOT` 分别替换为已确认的原仓、目标或外部工作树完整路径。复用 `git_check.py` 的 Git 包装器，或按下面的参数直接运行 Git。差异命令的索引自动刷新通过本次调用的配置关闭，补丁和哈希输出写入 `RUN`。
+
+```text
+git --no-optional-locks -c core.fsmonitor=false -c diff.autoRefreshIndex=false -C ROOT diff --cached --binary --no-ext-diff --no-textconv
+git --no-optional-locks -c core.fsmonitor=false -c diff.autoRefreshIndex=false -C ROOT diff --binary --no-ext-diff --no-textconv
+```
+
+额外读取工作树状态时保留 `--no-optional-locks`。核对补丁和原始索引时，将两者的证据分别保存。若取证后发现索引或其他文件已变化，保留原回执、查明实际差异，再按原流程独立校验；不要覆盖索引或修改时间来通过校验。
+
 ## 步骤 5 · 退出前交付一段命令
 
 让用户选择 A 手动改名或 B 由命令改名。在用户退出 Agent 前完成选择、生成命令、说明成功输出及重开后的接续方式。初次准备须绑定本次受管副本和最新成功的独立 verify 回执。
