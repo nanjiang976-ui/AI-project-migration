@@ -59,7 +59,12 @@ cutover.py prepare --source OLD --target NEW --audit RUN --copy-audit RUN/tree-c
 
 按[聊天验收](chats.md)获得同一旧会话的宿主证据后，从默认目录执行 `probe.py --plan RUN/cutover-plan.json --request-id UUID`。宿主已确认恢复同一原 ID 且默认目录可能解析为目标实体时，使用 `--resumed-session-id 原ID`。纯文件系统诊断单独使用 `--filesystem-only`；这两种证据各自标注，禁止以文件路径或脚本回执冒充宿主对原会话的认证。
 
-确认备份实体和链接身份后，再运行 `tree_copy.py verify BACKUP NEW --audit RUN/backup-check`。Git 项目运行 `git_check.py verify NEW --baseline RUN/git-before.json --out RUN/git-final.json`。输出用新文件名保留每次尝试。列出备份独有、目标独有、内容、元数据及硬链接差异。只对已查证的探针根目录 mtime、Git 修复触及的特定反向指针 mtime 单独说明，逐项核对哈希和实际回执，不整体豁免 .git。对迁移后新编辑的文件保全新版、解释差异；备份有独有内容或存在未解释变化，保留原件并指出具体差异。
+确认备份实体和链接身份，等会话探针完成后，按以下顺序做单目录最终复核。
+
+1. Git 项目先运行 `git_check.py verify NEW --baseline RUN/git-before.json --out RUN/git-final.json`，并完成本次需要的 Git 状态、差异与完整性检查。这些检查与最终备份比较顺序执行。
+2. 等上述命令和可能的索引刷新结束，再运行 `tree_copy.py verify BACKUP NEW --audit RUN/backup-check`，生成两端最终清单。之后保持两端暂停写入直至完成清理判定。若又有命令刷新索引、或清单覆盖的文件发生变化，先查明原因，保留旧回执，再生成新清单复核。
+
+输出用新文件名保留每次尝试。列出备份独有、目标独有、内容、元数据及硬链接差异。只对已查证的探针根目录 mtime、Git 修复触及的特定反向指针 mtime 单独说明，逐项核对哈希和实际回执，不整体豁免 .git。对迁移后新编辑的文件保全新版、解释差异；备份有独有内容或存在未解释变化，保留原件并指出具体差异。
 
 最终报告包括历史读取覆盖、恢复的原会话 ID 与实际双向测试范围、Git 工作树和源盘备份。读写测试和历史读取的计数分列；未验证栏写出原因。收尾和再次查看完成记录都读取 `run_record.py show` 的 `cleanup_notice`，**先展示 `warning` 中的旧路径警示及完整路径**。已确认入口直达目标时，保留回执中的实际链接类型、空间说明和删除风险。下一行显示必须保留的目标实体，再列备份实体的实际路径。未达到条件必用 **“⛔ 暂勿清理备份”**，同一条消息说明卡住的验收项和复验条件，并交代由谁完成下一项核对；只有验收通过，才提示用户可手动清理备份。审计文件保存在本机。
 
