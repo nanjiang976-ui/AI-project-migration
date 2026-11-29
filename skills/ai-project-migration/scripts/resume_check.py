@@ -320,6 +320,10 @@ def transition(row, source, target, backup, refs, project_id, complete):
             return "blocked", "原路径经由其他地址解析到目标，请先核对联接链和预期入口。"
         if row["issues"]:
             return "blocked", "迁移记录与现有联接仍有差异，请核对后接续。"
+        if (record.get("kind") == "single" and record.get("verified_link_phase") == "linked_no_backup"
+                and record["recorded_next_step"] is None and record.get("probe", {}).get("completed")
+                and new_roles and not old_roles):
+            return "check_after_cleanup", "核对同一原会话，从其默认目录执行 probe.py --after-backup-cleanup。"
         if git.get("issue") or git.get("pending"):
             return "review_git", "当前原地址可到达目标。先核对 Git 工作树差异再接续验收。"
         if role_change:
